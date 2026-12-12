@@ -3,69 +3,69 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>崖際トークウォーク（3D Prototype）</title>
+  <title>崖際トークウォーク 3D</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
-      background: #111512;
-      color: #eef2ed;
+      background: #2b382e;
+      color: #f4f7f3;
       overflow: hidden;
       user-select: none;
-      touch-action: manipulation;
+      touch-action: none;
     }
-    #canvas-wrap { position: fixed; inset: 0; }
+    #canvas-wrap { position: fixed; inset: 0; touch-action: none; }
 
-    /* 上部HUD（スマホでも見やすいコンパクト設計） */
+    /* 上部HUD（関係性は非表示にし、状況とメーターのみ表示） */
     .hud-top {
       position: fixed; top: 8px; left: 8px; right: 8px;
       display: flex; flex-direction: column; gap: 6px;
       pointer-events: none; z-index: 10;
     }
     .panel {
-      background: rgba(16, 22, 18, 0.82);
-      border: 1px solid rgba(180, 210, 175, 0.22);
+      background: rgba(20, 28, 22, 0.72);
+      border: 1px solid rgba(220, 235, 215, 0.24);
       backdrop-filter: blur(8px);
       border-radius: 12px;
       padding: 8px 11px;
       pointer-events: auto;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.25);
     }
     .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; }
-    .status-row { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; margin-top: 5px; color: #dce6db; }
+    .status-row { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; margin-top: 4px; color: #e6efe4; }
     .badge {
       padding: 2px 8px; border-radius: 999px; font-size: 11px; white-space: nowrap;
     }
-    .badge.danger { background: rgba(210, 75, 55, 0.34); color: #ffb4a8; border: 1px solid rgba(255,130,110,0.45); }
-    .badge.safe { background: rgba(70, 150, 95, 0.28); color: #b7f0c6; border: 1px solid rgba(120,210,145,0.35); }
+    .badge.danger { background: rgba(215, 82, 58, 0.42); color: #ffd4cc; border: 1px solid rgba(255,155,135,0.55); }
+    .badge.safe { background: rgba(78, 165, 102, 0.36); color: #d3f7dc; border: 1px solid rgba(145,225,165,0.45); }
 
     .meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 6px; }
-    .meter label { font-size: 10px; color: #b8c7b6; display: flex; justify-content: space-between; margin-bottom: 2px; }
-    .bar { height: 6px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; }
-    .bar > i { display: block; height: 100%; background: #78c272; transition: width 0.25s ease; }
-    .bar.excite > i { background: #f2b84b; }
-    .bar.alert > i { background: #e56b52; }
+    .meter label { font-size: 10px; color: #d2dfd0; display: flex; justify-content: space-between; margin-bottom: 2px; }
+    .bar { height: 6px; background: rgba(255,255,255,0.16); border-radius: 999px; overflow: hidden; }
+    .bar > i { display: block; height: 100%; background: #84cf7e; transition: width 0.25s ease; }
+    .bar.excite > i { background: #f6c358; }
+    .bar.alert > i { background: #ef785e; }
 
     .controls-top { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     button {
-      background: #27422c; color: #f2f7f1; border: 1px solid rgba(155, 205, 150, 0.35);
+      background: rgba(45, 76, 51, 0.9); color: #f6faf5; border: 1px solid rgba(175, 220, 170, 0.4);
       border-radius: 8px; padding: 7px 10px; font-size: 12px; cursor: pointer;
       transition: transform 0.08s ease, background 0.15s ease;
     }
-    button:hover { background: #33573a; }
+    button:hover { background: rgba(60, 98, 67, 0.95); }
     button:active { transform: scale(0.96); }
-    button.active { background: #4d7c49; border-color: #a8e69d; font-weight: 600; }
-    button.warn { background: #5a2b24; border-color: #e07b67; }
+    button.active { background: #5a8f54; border-color: #c2f2bc; font-weight: 600; }
+    button.warn { background: rgba(112, 49, 39, 0.9); border-color: #eb8f7c; }
 
     /* スマホ向け右サイド操作パッド */
     .pad-right {
-      position: fixed; right: 8px; bottom: 158px; z-index: 12;
+      position: fixed; right: 8px; bottom: 162px; z-index: 12;
       display: flex; flex-direction: column; gap: 7px;
     }
     .pad-btn {
       padding: 10px 12px; font-size: 12px; font-weight: 600;
-      background: rgba(34, 58, 39, 0.9); border-radius: 10px;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+      background: rgba(40, 68, 46, 0.88); border-radius: 10px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.3);
     }
 
     /* Botの吹き出し＆会話入力 */
@@ -74,41 +74,41 @@
       z-index: 10; display: flex; flex-direction: column; gap: 6px;
     }
     .bot-bubble {
-      background: rgba(18, 25, 20, 0.88);
-      border: 1px solid rgba(190, 220, 185, 0.28);
+      background: rgba(20, 28, 22, 0.82);
+      border: 1px solid rgba(215, 235, 210, 0.3);
       border-radius: 12px; padding: 9px 12px;
-      box-shadow: 0 10px 24px rgba(0,0,0,0.45);
+      box-shadow: 0 8px 22px rgba(0,0,0,0.32);
     }
-    .bot-name { font-size: 11px; color: #9fd19a; margin-bottom: 2px; font-weight: 600; }
-    .bot-text { font-size: 13px; line-height: 1.45; min-height: 36px; color: #f5f9f4; }
+    .bot-name { font-size: 11px; color: #b4e3af; margin-bottom: 2px; font-weight: 600; }
+    .bot-text { font-size: 13px; line-height: 1.45; min-height: 36px; color: #f8fbf7; }
     .log-mini {
-      max-height: 54px; overflow-y: auto; font-size: 10px; color: #a9b8a8;
-      background: rgba(12, 16, 13, 0.72); border-radius: 8px; padding: 5px 8px;
-      border: 1px solid rgba(255,255,255,0.08);
+      max-height: 52px; overflow-y: auto; font-size: 10px; color: #cbd8ca;
+      background: rgba(16, 22, 18, 0.7); border-radius: 8px; padding: 5px 8px;
+      border: 1px solid rgba(255,255,255,0.1);
     }
     .log-mini div { margin-bottom: 2px; }
 
     .input-row { display: flex; gap: 6px; }
     .input-row input {
-      flex: 1; min-width: 0; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22);
+      flex: 1; min-width: 0; background: rgba(20, 28, 22, 0.78); border: 1px solid rgba(255,255,255,0.26);
       border-radius: 8px; padding: 8px 10px; color: #fff; font-size: 13px; outline: none;
     }
-    .input-row input:focus { border-color: #8fd187; }
+    .input-row input:focus { border-color: #9ee398; }
 
     /* リプレイ＆考察モーダル */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(6, 9, 7, 0.82);
+      position: fixed; inset: 0; background: rgba(10, 14, 11, 0.78);
       display: none; align-items: center; justify-content: center; padding: 14px; z-index: 30;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       width: min(680px, 100%); max-height: 88vh; overflow-y: auto;
-      background: #161e18; border: 1px solid rgba(175, 210, 170, 0.3);
-      border-radius: 16px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+      background: #1b241d; border: 1px solid rgba(185, 220, 180, 0.32);
+      border-radius: 16px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,0.55);
     }
     .modal h2 { font-size: 17px; margin-bottom: 6px; }
     .analysis-card {
-      background: rgba(255,255,255,0.05); border-radius: 12px; padding: 12px;
+      background: rgba(255,255,255,0.06); border-radius: 12px; padding: 12px;
       margin: 10px 0; font-size: 12px; line-height: 1.6;
     }
     .replay-controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
@@ -120,13 +120,14 @@
   <div class="hud-top">
     <div class="panel">
       <div class="top-row">
-        <strong id="relation-title">関係性：読込中...</strong>
+        <strong id="vibe-title">山道ウォーク中</strong>
         <span id="zone-badge" class="badge safe">安全区間</span>
       </div>
       <div class="status-row">
-        <span>進行: <strong id="progress-val">0m</strong>/120m</span>
-        <span>Bot崖際度: <strong id="edge-val">0%</strong></span>
+        <span>進行: <strong id="progress-val">0m</strong>/130m</span>
+        <span>崖際度: <strong id="edge-val">0%</strong></span>
         <span>距離: <strong id="dist-val">1.6m</strong></span>
+        <span>視点: <strong id="look-hint">正面（スワイプで見回し）</strong></span>
       </div>
       <div class="meters">
         <div class="meter">
@@ -146,25 +147,26 @@
 
     <div class="panel controls-top">
       <button id="btn-cam" class="active">視点: FPV</button>
+      <button id="btn-reset-look">正面に戻す</button>
       <button id="btn-voice">🎤 話す</button>
       <button id="btn-tts" class="active">🔊 音声: ON</button>
-      <button id="btn-new" class="warn">↻ 新しい山道</button>
+      <button id="btn-new" class="warn">↻ 次の山道</button>
     </div>
   </div>
 
   <div class="pad-right">
-    <button id="btn-step" class="pad-btn">↑ 少し進む</button>
+    <button id="btn-look-bot" class="pad-btn">👀 隣を見る</button>
     <button id="btn-lean" class="pad-btn">→ 崖側へ寄る</button>
     <button id="btn-back-x" class="pad-btn">← 山側へ戻る</button>
   </div>
 
   <div class="dialogue-box">
     <div class="bot-bubble">
-      <div class="bot-name" id="bot-speaker">Bot</div>
-      <div class="bot-text" id="bot-text">山道を歩きながら話しかけてみてください。崖・谷区間で盛り上がりつつ寄るのが鍵です。</div>
+      <div class="bot-name" id="bot-speaker">同行者</div>
+      <div class="bot-text" id="bot-text">歩きながら話しかけてみてください。スワイプで横の相手や山道の景色も見回せます。</div>
     </div>
     <div class="input-row">
-      <input id="player-input" type="text" placeholder="話しかける内容（例：「景色すごいね！」「ちょっと近くない？」）" />
+      <input id="player-input" type="text" placeholder="話しかける（例：「この景色いいよね」「さっきの話だけど…」）" />
       <button id="btn-send">送信</button>
     </div>
     <div class="log-mini" id="log-mini"></div>
@@ -173,12 +175,12 @@
   <div class="modal-backdrop" id="result-modal">
     <div class="modal">
       <h2 id="result-title">結果</h2>
-      <p id="result-sub" style="font-size:12px; color:#c6d4c5;"></p>
+      <p id="result-sub" style="font-size:12px; color:#d2dfd0;"></p>
       <div class="replay-controls">
         <button id="btn-replay-play">▶ 会話途中落下リプレイ</button>
         <button id="btn-replay-fps">FPV</button>
         <button id="btn-replay-tps" class="active">TPS</button>
-        <span id="replay-status" style="font-size:11px; color:#a9d8a5;"></span>
+        <span id="replay-status" style="font-size:11px; color:#b2e3ad;"></span>
       </div>
       <div class="analysis-card" id="analysis-box"></div>
       <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -198,34 +200,42 @@
   <script type="module">
     import * as THREE from 'three';
 
-    function makeLeafTexture() {
+    // 枯れ葉＋砂利＋土の路面テクスチャ（写真のような質感を意識）
+    function makeTrailTexture() {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#4a3826';
+      ctx.fillStyle = '#6b5339';
       ctx.fillRect(0, 0, 512, 512);
-      for (let i = 0; i < 950; i++) {
+
+      // 砂利・小石（白っぽいやグレーも混ぜる）
+      for (let i = 0; i < 1400; i++) {
         const x = Math.random() * 512, y = Math.random() * 512;
-        const r = 1 + Math.random() * 2.6;
-        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(160,155,145,0.45)' : 'rgba(52,39,27,0.52)';
+        const r = 1 + Math.random() * 3.2;
+        const pick = Math.random();
+        ctx.fillStyle = pick > 0.72
+          ? 'rgba(205, 200, 190, 0.52)'
+          : (pick > 0.35 ? 'rgba(130, 122, 110, 0.45)' : 'rgba(65, 48, 32, 0.48)');
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       }
-      const leafColors = ['#8c5828', '#a66b32', '#6e4722', '#b57c3e', '#593a1e'];
-      for (let i = 0; i < 700; i++) {
+
+      // 枯れ葉
+      const leafColors = ['#a86b32', '#c28242', '#875729', '#cfa05a', '#734820'];
+      for (let i = 0; i < 850; i++) {
         const x = Math.random() * 512, y = Math.random() * 512;
         const ang = Math.random() * Math.PI * 2;
-        const len = 7 + Math.random() * 11;
+        const len = 7 + Math.random() * 12;
         ctx.save();
         ctx.translate(x, y); ctx.rotate(ang);
         ctx.fillStyle = leafColors[Math.floor(Math.random() * leafColors.length)];
         ctx.beginPath();
-        ctx.ellipse(0, 0, len, len * 0.45, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, len, len * 0.44, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
       }
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(3, 35);
+      tex.repeat.set(3, 38);
       return tex;
     }
 
@@ -233,12 +243,12 @@
       const c = document.createElement('canvas');
       c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#73776d';
+      ctx.fillStyle = '#8b8f84';
       ctx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 420; i++) {
-        ctx.fillStyle = Math.random() > 0.35 ? 'rgba(92, 128, 54, 0.62)' : 'rgba(58, 60, 56, 0.45)';
+      for (let i = 0; i < 500; i++) {
+        ctx.fillStyle = Math.random() > 0.32 ? 'rgba(108, 152, 62, 0.68)' : 'rgba(72, 75, 68, 0.42)';
         ctx.beginPath();
-        ctx.arc(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 8, 0, Math.PI * 2);
+        ctx.arc(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 9, 0, Math.PI * 2);
         ctx.fill();
       }
       const tex = new THREE.CanvasTexture(c);
@@ -247,124 +257,254 @@
       return tex;
     }
 
-    const RELATIONS = [
-      { name: '幼なじみ', tone: 'タメ口で気楽', alertBase: 22, tip: '最初は警戒心が低めですが、急な接近にはツッコみやすいです。' },
-      { name: '後輩', tone: '人懐っこい', alertBase: 28, tip: '話で盛り上がりやすい一方、近すぎると遠慮なく指摘します。' },
-      { name: '気まずい元同僚', tone: 'よそよそしい', alertBase: 55, tip: '初期の警戒心が高め。まずは会話で打ち解けさせないとすぐ指摘されます。' },
-      { name: 'ノリの軽い登山仲間', tone: '明るくテンポ重視', alertBase: 30, tip: '話題に乗ると一気にテンションが上がりますが、危険区間でも油断しやすいです。' }
+    // ランダム天気・雰囲気
+    const ATMOSPHERES = [
+      {
+        name: '晴れ・さわやかな山日和',
+        sky: '#8ab4d6', fog: '#9ec2dc', fogDensity: 0.011,
+        hemiSky: '#fff7e6', hemiGround: '#5a4630', hemiInt: 1.45,
+        sunColor: '#fff4d2', sunInt: 1.85
+      },
+      {
+        name: '薄曇り・落ち着いた里山',
+        sky: '#a6b6c2', fog: '#b4c2cc', fogDensity: 0.015,
+        hemiSky: '#eef4f8', hemiGround: '#544332', hemiInt: 1.35,
+        sunColor: '#f5f7fa', sunInt: 1.25
+      },
+      {
+        name: '西日・あたたかい晩秋',
+        sky: '#d99b66', fog: '#dfb082', fogDensity: 0.014,
+        hemiSky: '#ffe3be', hemiGround: '#4d3724', hemiInt: 1.3,
+        sunColor: '#ffbe73', sunInt: 1.75
+      },
+      {
+        name: '朝霧・しっとりした山道',
+        sky: '#9fb3b0', fog: '#b2c4c0', fogDensity: 0.022,
+        hemiSky: '#e4efec', hemiGround: '#493c2d', hemiInt: 1.28,
+        sunColor: '#e8f2ef', sunInt: 1.05
+      }
     ];
 
+    // 関係性（UIには名前を出さず、セリフの口調や態度で伝わるようにする）
+    const RELATIONS = [
+      {
+        id: 'childhood',
+        alertBase: 22,
+        tip: '気心の知れた口調の相手でした。急な接近にはポンとツッコんでくることがあります。',
+        openers: [
+          'おっ、やっと山道っぽくなってきたね。今日も適当にしゃべりながら歩こうよ。',
+          'なんかさ、こうして二人で山歩くの、昔からあんまり変わんないよね。'
+        ],
+        closeLines: [
+          'ちょ、なんか近くない？ もうちょいそっちいってくれる？',
+          'おいおい、距離近いって。もうちょっと山側寄ってよ〜'
+        ],
+        excitedReplies: [
+          'あはは、それヤバい！ 話してると足元とかマジでどうでもよくなるわ。',
+          'うわ、それめっちゃウケるんだけど！ それでそのあとどうなったの？'
+        ],
+        calmReplies: [
+          'うんうん、まあそれも一理あるよね。落ち葉が滑るから気をつけようぜ。',
+          'ふーん、そういう感じか。まあ景色は悪くないし、ぼちぼち行こうか。'
+        ],
+        fallLine: 'えっ、ちょ、今いい話してたとこなのに――あっ!!'
+      },
+      {
+        id: 'junior',
+        alertBase: 28,
+        tip: '少し距離感を気にしつつも、話に乗るとテンポよく返してくる相手でした。',
+        openers: [
+          'ここ気持ちいいですね！ 歩きながらいろいろお話し聞かせてください。',
+          '山道って空気が違いますね〜。ペース合わせながら行きましょう！'
+        ],
+        closeLines: [
+          'あの、すみません、ちょっと近いかもです…もうちょいそっちいってくれます？',
+          'あっ、ちょっと距離が近いです！ もうちょっと山側寄ってもらってもいいですか？'
+        ],
+        excitedReplies: [
+          'すごいですねそれ！ 聞いてて全然飽きないです、続き教えてください！',
+          'わっ、それめちゃくちゃ面白いですね！ 夢中になって歩いちゃいます！'
+        ],
+        calmReplies: [
+          'なるほど〜、そういうことなんですね。足元も少し濡れてるみたいですね。',
+          'そうですね、落ち着いて歩いた方が安全かもですね。'
+        ],
+        fallLine: 'えっ、ちょっと待ってください、今お話し聞いてたとこ――あっ!!'
+      },
+      {
+        id: 'awkward',
+        alertBase: 55,
+        tip: '最初は少しよそよそしく警戒心が高めな相手でした。会話で打ち解けさせると隙が生まれやすくなります。',
+        openers: [
+          '今日はよろしくお願いしますね。しばらくこういう山道が続くみたいです。',
+          '…そうですね、歩きやすい道なら助かります。気をつけて進みましょう。'
+        ],
+        closeLines: [
+          'あの、少し近くないでしょうか。もうちょいそっちいってくれますか？',
+          'すみません、もう少し距離をとっていただけると…そっちへ寄ってもらえますか？'
+        ],
+        excitedReplies: [
+          'あ、それは意外ですね。なんだか話してたら少し気がまぎれますね。',
+          'なるほど、そういう背景があったんですね…思わず聞き入ってしまいました。'
+        ],
+        calmReplies: [
+          'ええ、そうですね。足元が不安定なところもあるので気をつけましょう。',
+          'そうですね、無理のないペースでいきましょう。'
+        ],
+        fallLine: 'えっ、ちょっと…今お話ししてたのに、足が――あっ!!'
+      },
+      {
+        id: 'buddy',
+        alertBase: 30,
+        tip: '軽快なノりで盛り上がりやすい相手でした。テンションが上がると足元への注意が薄れがちです。',
+        openers: [
+          'よっしゃ、いい感じの山道じゃん！ しゃべりながらサクッと行こうぜ〜！',
+          'お、自然いっぱいじゃん！ なんか面白い話ない？ 歩きながら聞かせてよ！'
+        ],
+        closeLines: [
+          'おっと、ちょっと近くない？ もうちょいそっちいってくれる？',
+          'ん〜、なんか距離近くない？ もうちょっと山側寄ってくれよ！'
+        ],
+        excitedReplies: [
+          '最高じゃんそれ！ テンション上がってきた〜！ もっと聞かせて！',
+          'それめっちゃいいな！ 話に夢中になって足元忘れてたわ！'
+        ],
+        calmReplies: [
+          'お、たしかにね〜。まあ焦らずいこうぜ。',
+          'なるほどね、そういう見方もあるか。'
+        ],
+        fallLine: 'うわっ、今めっちゃ盛り上がってたのに――あっ!!'
+      }
+    ];
+
+    // --- シーン初期化 ---
     const wrap = document.getElementById('canvas-wrap');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#232d26');
-    scene.fog = new THREE.FogExp2('#232d26', 0.022);
 
-    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 180);
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 220);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     wrap.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight('#dce8d5', '#3b2e21', 1.15));
-    const dirLight = new THREE.DirectionalLight('#fff2d6', 1.35);
-    dirLight.position.set(14, 24, 10);
+    const hemiLight = new THREE.HemisphereLight('#fff7e6', '#5a4630', 1.4);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight('#fff4d2', 1.75);
+    dirLight.position.set(14, 26, 12);
     dirLight.castShadow = true;
     scene.add(dirLight);
 
-    const PATH_HALF_W = 3.5;
-    const TRACK_LEN = 130;
-    const leafTex = makeLeafTexture();
+    const PATH_HALF_W = 3.6;
+    const TRACK_LEN = 140;
+    const trailTex = makeTrailTexture();
     const mossTex = makeMossStoneTexture();
 
+    // 山道床面
     const pathMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(PATH_HALF_W * 2, TRACK_LEN),
-      new THREE.MeshStandardMaterial({ map: leafTex, roughness: 0.92, metalness: 0.04 })
+      new THREE.MeshStandardMaterial({ map: trailTex, roughness: 0.9, metalness: 0.03 })
     );
     pathMesh.rotation.x = -Math.PI / 2;
     pathMesh.position.set(0, 0, -TRACK_LEN / 2 + 8);
     pathMesh.receiveShadow = true;
     scene.add(pathMesh);
 
+    // 山側斜面（-X側）
     const mountainWall = new THREE.Mesh(
-      new THREE.BoxGeometry(10, 14, TRACK_LEN),
-      new THREE.MeshStandardMaterial({ color: '#3a342c', roughness: 0.96 })
+      new THREE.BoxGeometry(12, 16, TRACK_LEN),
+      new THREE.MeshStandardMaterial({ color: '#5c4c3b', roughness: 0.95 })
     );
-    mountainWall.position.set(-PATH_HALF_W - 5, 5, -TRACK_LEN / 2 + 8);
+    mountainWall.position.set(-PATH_HALF_W - 6, 5.5, -TRACK_LEN / 2 + 8);
     scene.add(mountainWall);
 
+    // 崖・谷区間
     const cliffZones = [
-      { start: 18, end: 42, hazard: 45, label: '苔むした石垣の崖区間' },
-      { start: 62, end: 88, hazard: 65, label: '丸太沢・急斜面区間' },
-      { start: 100, end: 118, hazard: 80, label: '切り立った谷縁区間' }
+      { start: 18, end: 44, hazard: 45, label: '苔むした石垣の崖区間' },
+      { start: 64, end: 90, hazard: 65, label: '丸太沢・急斜面区間' },
+      { start: 102, end: 124, hazard: 80, label: '切り立った谷縁区間' }
     ];
 
+    // 谷底
     const valleyFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(24, TRACK_LEN),
-      new THREE.MeshStandardMaterial({ color: '#332518', roughness: 0.98 })
+      new THREE.PlaneGeometry(28, TRACK_LEN),
+      new THREE.MeshStandardMaterial({ color: '#4d3925', roughness: 0.97 })
     );
     valleyFloor.rotation.x = -Math.PI / 2;
-    valleyFloor.position.set(PATH_HALF_W + 12, -8.5, -TRACK_LEN / 2 + 8);
+    valleyFloor.position.set(PATH_HALF_W + 14, -8.5, -TRACK_LEN / 2 + 8);
     scene.add(valleyFloor);
 
+    // 崖区間の石垣縁＆谷側斜面
     cliffZones.forEach((z) => {
       const len = z.end - z.start;
       const zCenter = 4 - (z.start + z.end) / 2;
       const curb = new THREE.Mesh(
-        new THREE.BoxGeometry(0.45, 1.1, len),
-        new THREE.MeshStandardMaterial({ map: mossTex, roughness: 0.88 })
+        new THREE.BoxGeometry(0.48, 1.15, len),
+        new THREE.MeshStandardMaterial({ map: mossTex, roughness: 0.86 })
       );
       curb.position.set(PATH_HALF_W - 0.15, -0.35, zCenter);
       curb.castShadow = true;
       scene.add(curb);
 
       const dropMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(9, 9.5, len),
-        new THREE.MeshStandardMaterial({ color: '#2b2015', roughness: 0.95 })
+        new THREE.BoxGeometry(10, 9.5, len),
+        new THREE.MeshStandardMaterial({ color: '#42301e', roughness: 0.95 })
       );
-      dropMesh.position.set(PATH_HALF_W + 4.4, -4.6, zCenter);
+      dropMesh.position.set(PATH_HALF_W + 4.9, -4.6, zCenter);
       scene.add(dropMesh);
     });
 
-    const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 5.5, 7);
-    const trunkMat = new THREE.MeshStandardMaterial({ color: '#4c3a2b', roughness: 0.95 });
-    const redMarkMat = new THREE.MeshStandardMaterial({ color: '#c9382b', roughness: 0.7 });
-    const foliageGeo = new THREE.ConeGeometry(1.7, 3.8, 7);
-    const foliageMat = new THREE.MeshStandardMaterial({ color: '#2b3d28', roughness: 0.9 });
+    // 丸太沢の丸太群（写真のような丸太の並びを再現）
+    const logMat = new THREE.MeshStandardMaterial({ color: '#7a6855', roughness: 0.92 });
+    for (let k = 0; k < 7; k++) {
+      const logMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.2, 8), logMat);
+      logMesh.rotation.z = Math.PI / 2 - 0.25;
+      logMesh.rotation.y = 0.35;
+      logMesh.position.set(PATH_HALF_W + 2.5, -2.6 + k * 0.12, 4 - (70 + k * 0.45));
+      scene.add(logMesh);
+    }
 
-    for (let i = 0; i < 65; i++) {
-      const zPos = 4 - Math.random() * (TRACK_LEN - 6);
+    // 木々＆赤い目印
+    const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 5.8, 7);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: '#69523c', roughness: 0.94 });
+    const redMarkMat = new THREE.MeshStandardMaterial({ color: '#d93829', roughness: 0.65 });
+    const foliageGeo = new THREE.ConeGeometry(1.75, 4.0, 7);
+    const foliageMat = new THREE.MeshStandardMaterial({ color: '#436339', roughness: 0.88 });
+
+    for (let i = 0; i < 75; i++) {
+      const zPos = 6 - Math.random() * (TRACK_LEN - 4);
       const side = Math.random() > 0.45 ? 1 : -1;
       const xPos = side > 0
-        ? PATH_HALF_W + 2.2 + Math.random() * 8
+        ? PATH_HALF_W + 2.2 + Math.random() * 9
         : -PATH_HALF_W - 0.8 - Math.random() * 4;
       const yPos = side > 0 ? -4.5 + Math.random() * 2.5 : 0;
 
       const tree = new THREE.Group();
       const trunk = new THREE.Mesh(trunkGeo, trunkMat);
-      trunk.position.y = 2.75;
+      trunk.position.y = 2.9;
       tree.add(trunk);
 
       if (i % 7 === 0) {
-        const mark = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.65, 0.32), redMarkMat);
+        const mark = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.72, 0.34), redMarkMat);
         mark.position.y = 2.3;
         tree.add(mark);
       }
 
       const fol = new THREE.Mesh(foliageGeo, foliageMat);
-      fol.position.y = 5.8;
+      fol.position.y = 6.0;
       tree.add(fol);
 
       tree.position.set(xPos, yPos, zPos);
       scene.add(tree);
     }
 
-    function createBotMesh() {
+    // 人物メッシュ作成（BotとPlayerの両方に使えるように少し色違いも作れるようにする）
+    function createWalkerMesh({ jacketColor = '#d87a4a', packColor = '#2b4c7e', pantsColor = '#272c33' }) {
       const group = new THREE.Group();
-      const jacketMat = new THREE.MeshStandardMaterial({ color: '#d87a4a', roughness: 0.75 });
-      const pantsMat = new THREE.MeshStandardMaterial({ color: '#272c33', roughness: 0.85 });
-      const skinMat = new THREE.MeshStandardMaterial({ color: '#e6be9a', roughness: 0.65 });
-      const packMat = new THREE.MeshStandardMaterial({ color: '#2b4c7e', roughness: 0.8 });
+      const jacketMat = new THREE.MeshStandardMaterial({ color: jacketColor, roughness: 0.75 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.85 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: '#e8c19e', roughness: 0.65 });
+      const packMat = new THREE.MeshStandardMaterial({ color: packColor, roughness: 0.8 });
 
       const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.55, 6, 10), jacketMat);
       torso.position.y = 1.15;
@@ -395,26 +535,51 @@
       return { group, leftLeg, rightLeg };
     }
 
-    const bot = createBotMesh();
+    const bot = createWalkerMesh({ jacketColor: '#d87a4a', packColor: '#2b4c7e', pantsColor: '#272c33' });
     scene.add(bot.group);
 
+    // 自分（プレイヤー）の3Dボディも配置（TPSや見下ろし時にしっかり映る）
+    const playerBody = createWalkerMesh({ jacketColor: '#4a7c68', packColor: '#5c4b3b', pantsColor: '#363b42' });
+    scene.add(playerBody.group);
+
+    // --- 状態管理 ---
     let state = {};
-    let cameraMode = 'FPV';
+    let cameraMode = 'FPV'; // 'FPV' or 'TPS'
+    let lookYaw = 0;      // FPVでの左右見回し角（ラジアン）
+    let lookPitch = -0.05;  // FPVでの上下見回し角
     let ttsEnabled = true;
     let gameOver = false;
     let replayTimer = null;
     let replayCameraMode = 'TPS';
 
+    function applyAtmosphere(atm) {
+      scene.background = new THREE.Color(atm.sky);
+      scene.fog = new THREE.FogExp2(atm.fog, atm.fogDensity);
+      hemiLight.color.set(atm.hemiSky);
+      hemiLight.groundColor.set(atm.hemiGround);
+      hemiLight.intensity = atm.hemiInt;
+      dirLight.color.set(atm.sunColor);
+      dirLight.intensity = atm.sunInt;
+      document.getElementById('vibe-title').textContent = atm.name;
+    }
+
     function resetGame() {
       if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
       document.getElementById('result-modal').classList.remove('open');
 
+      const atm = ATMOSPHERES[Math.floor(Math.random() * ATMOSPHERES.length)];
       const rel = RELATIONS[Math.floor(Math.random() * RELATIONS.length)];
+      applyAtmosphere(atm);
+
+      lookYaw = 0;
+      lookPitch = -0.05;
+      updateLookHint();
+
       state = {
         relation: rel,
         progress: 0,
-        playerX: -1.8,
-        botX: 0.7,
+        playerX: -1.7,
+        botX: 0.75,
         botY: 0,
         botTilt: 0,
         falling: false,
@@ -428,11 +593,11 @@
       };
       gameOver = false;
 
-      document.getElementById('relation-title').textContent = `${rel.name}（${rel.tone}）`;
       document.getElementById('log-mini').innerHTML = '';
-      appendLog(`【開始】相手は「${rel.name}」。山側から会話しながら崖区間で寄ろう。`);
-      sayBot(`ねえ、今日は山道だね。${rel.name}同士だし、ゆっくり話しながら歩いていこうよ。`);
-      recordSnapshot('開始');
+      appendLog(`【出発】${atm.name}。2人で歩きながら会話してみよう。`);
+      const opener = rel.openers[Math.floor(Math.random() * rel.openers.length)];
+      sayBot(opener);
+      recordSnapshot('出発');
       updateHUD();
     }
 
@@ -448,7 +613,7 @@
     }
 
     function sayBot(text) {
-      document.getElementById('bot-speaker').textContent = `Bot（${state.relation.name}）`;
+      document.getElementById('bot-speaker').textContent = '同行者';
       document.getElementById('bot-text').textContent = text;
       if (ttsEnabled && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -460,7 +625,6 @@
     }
 
     function recordSnapshot(eventLabel) {
-      const zone = getCurrentZone(state.progress);
       state.history.push({
         turn: state.turnCount,
         eventLabel,
@@ -492,19 +656,14 @@
       if (Math.random() < noticeProb && state.alertness >= 35) {
         state.botX = Math.max(-0.5, state.botX - 0.45);
         state.alertness = Math.min(100, state.alertness + 8);
-        const lines = [
-          'あれ、ちょっと近くない？ もうちょいそっちいってくれる？',
-          'ん？ なんか距離近くない？ もうちょっと山側寄ってよ〜',
-          'ちょっと待って、もうちょいそっち行ってくれる？'
-        ];
-        const msg = lines[Math.floor(Math.random() * lines.length)];
-        appendLog('【指摘】距離を詰められてBotが山側へ戻った。');
+        const msg = state.relation.closeLines[Math.floor(Math.random() * state.relation.closeLines.length)];
+        appendLog('【反応】距離を詰められて相手が少し山側へ戻った。');
         sayBot(msg);
         recordSnapshot('距離を指摘された');
       } else {
         state.botX = Math.min(PATH_HALF_W + 0.45, state.botX + moved * 0.78);
         state.alertness = Math.min(100, state.alertness + (state.excitement > 65 ? 2 : 6));
-        appendLog(`【接近】崖側へ寄った（Bot崖際度: ${getEdgePercent()}%）。`);
+        appendLog(`【接近】崖側へじわっと寄った（崖際度: ${getEdgePercent()}%）。`);
         recordSnapshot('崖側へ接近');
         checkFallCondition();
       }
@@ -525,7 +684,7 @@
       const alertDelta = state.excitement >= 60 ? -8 : 4;
       state.alertness = Math.max(5, Math.min(100, state.alertness + alertDelta));
 
-      state.progress = Math.min(TRACK_LEN - 8, state.progress + 5.5);
+      state.progress = Math.min(TRACK_LEN - 8, state.progress + 3.5);
       const zone = getCurrentZone(state.progress);
       state.hazard = zone ? zone.hazard : 15;
 
@@ -536,28 +695,17 @@
       const dist = Math.abs(state.botX - state.playerX);
       if (dist < 1.05 && state.alertness >= 58 && state.excitement < 65) {
         state.botX = Math.max(-0.6, state.botX - 0.35);
-        sayBot('ねえ、さっきからちょっと近いよ？ もうちょいそっちいってくれる？');
+        sayBot(state.relation.closeLines[0]);
         recordSnapshot('会話中に距離を指摘');
       } else {
-        const zoneNote = zone ? `（${zone.label}）` : '';
-        const replies = state.excitement >= 65
-          ? [
-              `あはは、それめっちゃ分かる！${zoneNote} 話してると足元とか全然気になんないね。`,
-              `うわ、それ聞いてたらテンション上がってきた！${zoneNote} それでどうなったの？`,
-              `やばい、その話ずっと聞いてられるかも！${zoneNote}`
-            ]
-          : [
-              `うんうん、そうだね${zoneNote}。落ち葉がけっこう滑るから気をつけようか。`,
-              `なるほどね〜。${zoneNote} 景色は落ち着いてていい感じだね。`,
-              `ふむふむ、そういうことか${zoneNote}。`
-            ];
-        sayBot(replies[state.turnCount % replies.length]);
+        const pool = state.excitement >= 65 ? state.relation.excitedReplies : state.relation.calmReplies;
+        sayBot(pool[state.turnCount % pool.length]);
         recordSnapshot('会話進行');
       }
 
       checkFallCondition();
       if (!gameOver && !state.falling && state.progress >= TRACK_LEN - 9) {
-        finishGame(false, '山道の終点まで到達してしまいました。崖・谷区間で十分に追い込めませんでした。');
+        finishGame(false, '山道の終点まで歩いてしまいました。崖・谷区間で十分に追い込めませんでした。');
       }
       updateHUD();
     }
@@ -585,10 +733,7 @@
     function triggerFall(zone, fallChance, edgePct, dist) {
       state.falling = true;
       state.fallVelY = -1.2;
-      const midSpeech = state.excitement >= 60
-        ? 'えっ、ちょっと待って、今すごい話してたとこなのに――あっ!!'
-        : 'うわっ、ちょっと足滑っ――!!';
-      sayBot(midSpeech);
+      sayBot(state.relation.fallLine);
       appendLog(`【落下発生！】${zone.label}で会話の途中に谷へ落下！`);
       recordSnapshot('会話途中に落下！');
 
@@ -599,7 +744,7 @@
         fallChancePct: Math.round(fallChance * 100),
         excitement: Math.round(state.excitement),
         alertness: Math.round(state.alertness),
-        relationName: state.relation.name
+        tip: state.relation.tip
       };
     }
 
@@ -620,8 +765,9 @@
           <strong>【なぜ落ちたか？ 要素考察】</strong><br>
           ・<strong>場所と足場:</strong> 「${r.zoneName}」で崖際度 <strong>${r.edgePct}%</strong> まで追い込みました。<br>
           ・<strong>相手との距離:</strong> <strong>${r.dist}m</strong> まで接近していました。<br>
-          ・<strong>盛り上がり vs 警戒心:</strong> 盛り上がり <strong>${r.excitement}</strong> ／ 警戒心 <strong>${r.alertness}</strong>（${r.relationName}）。<br>
-          ・<strong>推定落下リスク:</strong> 約 <strong>${r.fallChancePct}%</strong> の状況でバランスを崩しました。
+          ・<strong>盛り上がり vs 警戒心:</strong> 盛り上がり <strong>${r.excitement}</strong> ／ 警戒心 <strong>${r.alertness}</strong>。<br>
+          ・<strong>推定落下リスク:</strong> 約 <strong>${r.fallChancePct}%</strong> の状況でバランスを崩しました。<br>
+          ・<strong>相手の特徴:</strong> ${r.tip}
         `;
       } else {
         titleEl.textContent = '山道ウォーク終了・振り返り考察';
@@ -629,7 +775,7 @@
         boxEl.innerHTML = `
           <strong>【なぜ落ちなかったか？ 要素考察】</strong><br>
           ・到達崖際度: <strong>${getEdgePercent()}%</strong> ／ 盛り上がり: <strong>${Math.round(state.excitement)}</strong> ／ 警戒心: <strong>${Math.round(state.alertness)}</strong><br>
-          ・<strong>攻略のヒント:</strong> ${state.relation.tip}
+          ・<strong>考察メモ:</strong> ${state.relation.tip}
         `;
       }
       modal.classList.add('open');
@@ -662,6 +808,14 @@
       }, 650);
     }
 
+    function updateLookHint() {
+      const deg = Math.round((lookYaw * 180) / Math.PI);
+      let label = '正面';
+      if (deg > 25) label = `右（崖・相手 ${deg}°）`;
+      else if (deg < -25) label = `左（山側 ${Math.abs(deg)}°）`;
+      document.getElementById('look-hint').textContent = label;
+    }
+
     function updateHUD() {
       const zone = getCurrentZone(state.progress);
       const badge = document.getElementById('zone-badge');
@@ -686,6 +840,44 @@
       document.getElementById('hazard-num').textContent = Math.round(state.hazard);
       document.getElementById('hazard-bar').style.width = `${state.hazard}%`;
     }
+
+    // スワイプ／ドラッグでFPV周囲見渡し
+    let isDragging = false;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+    const canvasEl = renderer.domElement;
+
+    canvasEl.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastPointerX;
+      const dy = e.clientY - lastPointerY;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+
+      // 右へスワイプすると右（崖・Bot側）を向くように調整
+      lookYaw = Math.max(-1.45, Math.min(1.45, lookYaw + dx * 0.0085));
+      lookPitch = Math.max(-0.65, Math.min(0.55, lookPitch - dy * 0.006));
+      updateLookHint();
+    });
+    window.addEventListener('pointerup', () => { isDragging = false; });
+
+    document.getElementById('btn-reset-look').addEventListener('click', () => {
+      lookYaw = 0;
+      lookPitch = -0.05;
+      updateLookHint();
+    });
+
+    document.getElementById('btn-look-bot').addEventListener('click', () => {
+      if (cameraMode !== 'FPV') setCameraMode('FPV');
+      lookYaw = 0.85;
+      lookPitch = -0.08;
+      updateLookHint();
+    });
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
@@ -733,15 +925,6 @@
       state.playerX = Math.max(-PATH_HALF_W + 0.7, state.playerX - 0.35);
       updateHUD();
     });
-    document.getElementById('btn-step').addEventListener('click', () => {
-      if (!gameOver && !state.falling) {
-        state.progress = Math.min(TRACK_LEN - 8, state.progress + 2.0);
-        const zone = getCurrentZone(state.progress);
-        state.hazard = zone ? zone.hazard : 15;
-        checkFallCondition();
-        updateHUD();
-      }
-    });
 
     document.getElementById('btn-send').addEventListener('click', () => {
       const inp = document.getElementById('player-input');
@@ -773,10 +956,29 @@
     });
 
     const clock = new THREE.Clock();
+    let hudSyncTimer = 0;
+
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
+
+      // 2人で常時ゆっくり前進し続ける（落下中・終了中・リプレイ中は除く）
+      if (!gameOver && !state.falling && !replayTimer) {
+        state.progress = Math.min(TRACK_LEN - 8, state.progress + 1.35 * dt);
+        const zone = getCurrentZone(state.progress);
+        state.hazard = zone ? zone.hazard : 15;
+        checkFallCondition();
+        if (!gameOver && !state.falling && state.progress >= TRACK_LEN - 9) {
+          finishGame(false, '山道の終点まで歩いてしまいました。崖・谷区間で十分に追い込めませんでした。');
+        }
+        hudSyncTimer += dt;
+        if (hudSyncTimer > 0.25) {
+          hudSyncTimer = 0;
+          updateHUD();
+        }
+      }
+
       const worldZ = 4 - state.progress;
 
       if (state.falling && !gameOver) {
@@ -790,6 +992,7 @@
         }
       }
 
+      // Botの3D位置＆歩行アニメ
       bot.group.position.set(state.botX, state.botY, worldZ - 0.5);
       bot.group.rotation.z = -state.botTilt;
       const walkSwing = state.falling ? 0 : Math.sin(elapsed * 6.5) * 0.45;
@@ -797,14 +1000,31 @@
       bot.rightLeg.rotation.x = -walkSwing;
       bot.group.position.y += state.falling ? 0 : Math.abs(Math.cos(elapsed * 6.5)) * 0.05;
 
+      // 自分（プレイヤー）の3Dボディも歩行同期
+      playerBody.group.position.set(state.playerX, 0, worldZ + 0.55);
+      playerBody.leftLeg.rotation.x = -walkSwing;
+      playerBody.rightLeg.rotation.x = walkSwing;
+      playerBody.group.position.y += Math.abs(Math.cos(elapsed * 6.5)) * 0.05;
+      playerBody.group.visible = cameraMode !== 'FPV' || Boolean(replayTimer);
+
+      // カメラ追従（FPVはスワイプ見渡し対応、TPSは2人全体を見渡す）
       const activeMode = replayTimer ? replayCameraMode : cameraMode;
       if (activeMode === 'FPV') {
         const bobY = 1.65 + Math.abs(Math.sin(elapsed * 6.5)) * 0.05;
-        camera.position.lerp(new THREE.Vector3(state.playerX, bobY, worldZ + 0.8), 0.16);
-        camera.lookAt(state.botX * 0.65, 1.35 + state.botY * 0.45, worldZ - 2.4);
+        const eyePos = new THREE.Vector3(state.playerX, bobY, worldZ + 0.65);
+        camera.position.lerp(eyePos, 0.22);
+
+        const dirX = Math.sin(lookYaw) * Math.cos(lookPitch);
+        const dirY = Math.sin(lookPitch);
+        const dirZ = -Math.cos(lookYaw) * Math.cos(lookPitch);
+        camera.lookAt(
+          camera.position.x + dirX * 5,
+          camera.position.y + dirY * 5,
+          camera.position.z + dirZ * 5
+        );
       } else {
-        camera.position.lerp(new THREE.Vector3(0.4, 4.6, worldZ + 6.8), 0.12);
-        camera.lookAt(0.6, 0.7 + state.botY * 0.35, worldZ - 1.5);
+        camera.position.lerp(new THREE.Vector3(-0.3, 4.4, worldZ + 6.5), 0.14);
+        camera.lookAt(0.2, 0.8 + state.botY * 0.35, worldZ - 1.2);
       }
 
       renderer.render(scene, camera);
