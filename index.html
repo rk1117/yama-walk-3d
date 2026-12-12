@@ -16,14 +16,13 @@
     }
     #canvas-wrap { position: fixed; inset: 0; touch-action: none; }
 
-    /* 上部HUD（関係性は非表示にし、状況とメーターのみ表示） */
     .hud-top {
       position: fixed; top: 8px; left: 8px; right: 8px;
       display: flex; flex-direction: column; gap: 6px;
       pointer-events: none; z-index: 10;
     }
     .panel {
-      background: rgba(20, 28, 22, 0.72);
+      background: rgba(20, 28, 22, 0.74);
       border: 1px solid rgba(220, 235, 215, 0.24);
       backdrop-filter: blur(8px);
       border-radius: 12px;
@@ -57,7 +56,6 @@
     button.active { background: #5a8f54; border-color: #c2f2bc; font-weight: 600; }
     button.warn { background: rgba(112, 49, 39, 0.9); border-color: #eb8f7c; }
 
-    /* スマホ向け右サイド操作パッド */
     .pad-right {
       position: fixed; right: 8px; bottom: 162px; z-index: 12;
       display: flex; flex-direction: column; gap: 7px;
@@ -68,13 +66,12 @@
       box-shadow: 0 6px 14px rgba(0,0,0,0.3);
     }
 
-    /* Botの吹き出し＆会話入力 */
     .dialogue-box {
       position: fixed; left: 8px; right: 8px; bottom: 8px;
       z-index: 10; display: flex; flex-direction: column; gap: 6px;
     }
     .bot-bubble {
-      background: rgba(20, 28, 22, 0.82);
+      background: rgba(20, 28, 22, 0.84);
       border: 1px solid rgba(215, 235, 210, 0.3);
       border-radius: 12px; padding: 9px 12px;
       box-shadow: 0 8px 22px rgba(0,0,0,0.32);
@@ -83,19 +80,18 @@
     .bot-text { font-size: 13px; line-height: 1.45; min-height: 36px; color: #f8fbf7; }
     .log-mini {
       max-height: 52px; overflow-y: auto; font-size: 10px; color: #cbd8ca;
-      background: rgba(16, 22, 18, 0.7); border-radius: 8px; padding: 5px 8px;
+      background: rgba(16, 22, 18, 0.72); border-radius: 8px; padding: 5px 8px;
       border: 1px solid rgba(255,255,255,0.1);
     }
     .log-mini div { margin-bottom: 2px; }
 
     .input-row { display: flex; gap: 6px; }
     .input-row input {
-      flex: 1; min-width: 0; background: rgba(20, 28, 22, 0.78); border: 1px solid rgba(255,255,255,0.26);
+      flex: 1; min-width: 0; background: rgba(20, 28, 22, 0.8); border: 1px solid rgba(255,255,255,0.26);
       border-radius: 8px; padding: 8px 10px; color: #fff; font-size: 13px; outline: none;
     }
     .input-row input:focus { border-color: #9ee398; }
 
-    /* リプレイ＆考察モーダル */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(10, 14, 11, 0.78);
       display: none; align-items: center; justify-content: center; padding: 14px; z-index: 30;
@@ -124,9 +120,9 @@
         <span id="zone-badge" class="badge safe">安全区間</span>
       </div>
       <div class="status-row">
-        <span>進行: <strong id="progress-val">0m</strong>/130m</span>
+        <span>進行: <strong id="progress-val">0m</strong>/140m</span>
         <span>崖際度: <strong id="edge-val">0%</strong></span>
-        <span>距離: <strong id="dist-val">1.6m</strong></span>
+        <span>横距離: <strong id="dist-val">2.3m</strong></span>
         <span>視点: <strong id="look-hint">正面（スワイプで見回し）</strong></span>
       </div>
       <div class="meters">
@@ -163,7 +159,7 @@
   <div class="dialogue-box">
     <div class="bot-bubble">
       <div class="bot-name" id="bot-speaker">同行者</div>
-      <div class="bot-text" id="bot-text">歩きながら話しかけてみてください。スワイプで横の相手や山道の景色も見回せます。</div>
+      <div class="bot-text" id="bot-text">横に並んで歩きながら話しかけてみてください。</div>
     </div>
     <div class="input-row">
       <input id="player-input" type="text" placeholder="話しかける（例：「この景色いいよね」「さっきの話だけど…」）" />
@@ -200,7 +196,6 @@
   <script type="module">
     import * as THREE from 'three';
 
-    // 枯れ葉＋砂利＋土の路面テクスチャ（写真のような質感を意識）
     function makeTrailTexture() {
       const c = document.createElement('canvas');
       c.width = 512; c.height = 512;
@@ -208,7 +203,6 @@
       ctx.fillStyle = '#6b5339';
       ctx.fillRect(0, 0, 512, 512);
 
-      // 砂利・小石（白っぽいやグレーも混ぜる）
       for (let i = 0; i < 1400; i++) {
         const x = Math.random() * 512, y = Math.random() * 512;
         const r = 1 + Math.random() * 3.2;
@@ -219,7 +213,6 @@
         ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       }
 
-      // 枯れ葉
       const leafColors = ['#a86b32', '#c28242', '#875729', '#cfa05a', '#734820'];
       for (let i = 0; i < 850; i++) {
         const x = Math.random() * 512, y = Math.random() * 512;
@@ -257,7 +250,6 @@
       return tex;
     }
 
-    // ランダム天気・雰囲気
     const ATMOSPHERES = [
       {
         name: '晴れ・さわやかな山日和',
@@ -285,27 +277,19 @@
       }
     ];
 
-    // 関係性（UIには名前を出さず、セリフの口調や態度で伝わるようにする）
+    // 関係性プリセット（UIには名前を出さず、口調・反応・距離感で伝わる）
     const RELATIONS = [
       {
         id: 'childhood',
         alertBase: 22,
         tip: '気心の知れた口調の相手でした。急な接近にはポンとツッコんでくることがあります。',
         openers: [
-          'おっ、やっと山道っぽくなってきたね。今日も適当にしゃべりながら歩こうよ。',
-          'なんかさ、こうして二人で山歩くの、昔からあんまり変わんないよね。'
+          'おっ、やっと山道っぽくなってきたね。並んでしゃべりながら歩こうよ。',
+          'なんかさ、こうやって横並びで歩くの、昔とあんまり変わんないよね。'
         ],
         closeLines: [
           'ちょ、なんか近くない？ もうちょいそっちいってくれる？',
           'おいおい、距離近いって。もうちょっと山側寄ってよ〜'
-        ],
-        excitedReplies: [
-          'あはは、それヤバい！ 話してると足元とかマジでどうでもよくなるわ。',
-          'うわ、それめっちゃウケるんだけど！ それでそのあとどうなったの？'
-        ],
-        calmReplies: [
-          'うんうん、まあそれも一理あるよね。落ち葉が滑るから気をつけようぜ。',
-          'ふーん、そういう感じか。まあ景色は悪くないし、ぼちぼち行こうか。'
         ],
         fallLine: 'えっ、ちょ、今いい話してたとこなのに――あっ!!'
       },
@@ -321,14 +305,6 @@
           'あの、すみません、ちょっと近いかもです…もうちょいそっちいってくれます？',
           'あっ、ちょっと距離が近いです！ もうちょっと山側寄ってもらってもいいですか？'
         ],
-        excitedReplies: [
-          'すごいですねそれ！ 聞いてて全然飽きないです、続き教えてください！',
-          'わっ、それめちゃくちゃ面白いですね！ 夢中になって歩いちゃいます！'
-        ],
-        calmReplies: [
-          'なるほど〜、そういうことなんですね。足元も少し濡れてるみたいですね。',
-          'そうですね、落ち着いて歩いた方が安全かもですね。'
-        ],
         fallLine: 'えっ、ちょっと待ってください、今お話し聞いてたとこ――あっ!!'
       },
       {
@@ -342,14 +318,6 @@
         closeLines: [
           'あの、少し近くないでしょうか。もうちょいそっちいってくれますか？',
           'すみません、もう少し距離をとっていただけると…そっちへ寄ってもらえますか？'
-        ],
-        excitedReplies: [
-          'あ、それは意外ですね。なんだか話してたら少し気がまぎれますね。',
-          'なるほど、そういう背景があったんですね…思わず聞き入ってしまいました。'
-        ],
-        calmReplies: [
-          'ええ、そうですね。足元が不安定なところもあるので気をつけましょう。',
-          'そうですね、無理のないペースでいきましょう。'
         ],
         fallLine: 'えっ、ちょっと…今お話ししてたのに、足が――あっ!!'
       },
@@ -365,17 +333,80 @@
           'おっと、ちょっと近くない？ もうちょいそっちいってくれる？',
           'ん〜、なんか距離近くない？ もうちょっと山側寄ってくれよ！'
         ],
-        excitedReplies: [
-          '最高じゃんそれ！ テンション上がってきた〜！ もっと聞かせて！',
-          'それめっちゃいいな！ 話に夢中になって足元忘れてたわ！'
-        ],
-        calmReplies: [
-          'お、たしかにね〜。まあ焦らずいこうぜ。',
-          'なるほどね、そういう見方もあるか。'
-        ],
         fallLine: 'うわっ、今めっちゃ盛り上がってたのに――あっ!!'
       }
     ];
+
+    // --- 入力内容に応じた整合性のある返答生成 ---
+    function generateContextualReply(speech, state) {
+      const t = speech.trim();
+      const relId = state.relation.id;
+      const zone = getCurrentZone(state.progress);
+      const isExcited = state.excitement >= 62;
+
+      // 1. 距離・接近・崖・足元に関する発言
+      const mentionsDistance = /近|寄|狭|ぶつか|離|山側|崖|谷|落ち|滑|危な|足元|石垣|丸太/.test(t);
+      if (mentionsDistance) {
+        if (/近|寄|狭|ぶつか/.test(t)) {
+          if (relId === 'childhood') return isExcited ? 'あはは、気にしてなかったわ！ そっちも危なくない？' : 'ん？ まあ確かにちょっと近いかもね。気をつけるわ。';
+          if (relId === 'junior') return isExcited ? 'あっ、ほんとですね！ 話に夢中で気づかなかったです。' : 'そうですね、少し距離をとった方が歩きやすいですね。';
+          if (relId === 'awkward') return 'あ、すみません。つい隣で歩いていて気が緩んでいました。';
+          return isExcited ? 'おっと、気にしてなかったぜ！ まあ大丈夫っしょ〜' : 'お、たしかにちょっと近かったかもな。';
+        }
+        if (/崖|谷|落ち|滑|危な|足元|石垣|丸太/.test(t)) {
+          if (zone) {
+            if (relId === 'childhood') return isExcited ? `この${zone.label}か？ しゃべってると意外と平気な気がするけど、まあ一応気をつけるわ。` : `確かに${zone.label}は足元がちょっと怪しいね。気をつけていこう。`;
+            if (relId === 'junior') return `そうですね、${zone.label}ですし足元よく見て歩きますね。`;
+            if (relId === 'awkward') return `${zone.label}ですね…確かに足元には気をつけた方がよさそうです。`;
+            return isExcited ? `${zone.label}とか逆に燃えるじゃん！ まあ滑らないように行くわ〜` : `うん、${zone.label}はちょっと気をつけた方がいいかもな。`;
+          }
+          return relId === 'childhood'
+            ? '今はまだ平らな道っぽいけど、さっきみたいな崖や谷に出たら気をつけないとね。'
+            : '今はまだ歩きやすい道ですね。この先の斜面や段差には気をつけましょう。';
+        }
+      }
+
+      // 2. 景色・天気・自然・木・葉っぱに関する発言
+      const mentionsNature = /景色|眺め|木|森|葉|落ち葉|天気|晴れ|曇|霧|風|空気|自然|道|歩/.test(t);
+      if (mentionsNature) {
+        if (relId === 'childhood') return isExcited ? 'マジで景色いいよね！ こうやって歩いてるだけでも結構楽しいわ。' : 'うん、空気もいいし散歩にはちょうどいい天気だよね。';
+        if (relId === 'junior') return isExcited ? '木漏れ日とか落ち葉の感じ、すごくいい雰囲気ですよね！' : 'そうですね、景色も落ち着いていて歩きやすいです。';
+        if (relId === 'awkward') return 'そうですね、自然の中を歩くと少し気分も落ち着きますね。';
+        return isExcited ? '最高じゃんこのロケーション！ 歩いてて気持ちいいな〜！' : 'いい天気だし、景色見ながらのんびり歩くのも悪くないね。';
+      }
+
+      // 3. 質問・問いかけ（？、〜かな、どう思う、なんで、など）
+      const isQuestion = /[?？]|かな|だろう|どう思う|なんで|なぜ|どこ|いつ|誰|なに|何/.test(t);
+      if (isQuestion) {
+        state.lastTopic = 'question';
+        if (relId === 'childhood') return isExcited ? 'えっ、そこ気になる？ 俺的にはめちゃくちゃアリだと思うけど！' : 'うーん、どうだろうね。まあ人によるんじゃない？';
+        if (relId === 'junior') return isExcited ? 'そこ気になりますよね！ ぼくもすごく興味あります。' : 'うーん、難しいですね…どうなんでしょう？';
+        if (relId === 'awkward') return 'うーん、そうですね…一概には言えませんが、そういう見方もありますね。';
+        return isExcited ? 'おおっ、いい質問くるね！ 俺なら迷わずそっち選ぶかも！' : 'んー、どうなんだろうな。まあ場合によるんじゃない？';
+      }
+
+      // 4. 過去・思い出・秘密・雑談・感情
+      const mentionsMemory = /昔|前|思い出|記憶|秘密|内緒|実は|この前|さっき/.test(t);
+      if (mentionsMemory) {
+        state.lastTopic = 'memory';
+        if (relId === 'childhood') return isExcited ? 'うわ、それ懐かしいな！ よくそんなこと覚えてたね。' : 'ああ、そんなこともあったっけ。懐かしいね。';
+        if (relId === 'junior') return isExcited ? 'へぇ〜！ そういう話、もっと聞いてみたいです！' : 'なるほど、そういう経緯があったんですね。';
+        if (relId === 'awkward') return 'そうでしたか…そういうお話だったんですね。';
+        return isExcited ? 'うわ、それめっちゃ面白いやん！ 続き気になるわ〜！' : 'へー、そういう過去があったんだな。';
+      }
+
+      // 5. 直前の話題を受けた自然な繋ぎ
+      if (state.lastTopic === 'memory' && isExcited) {
+        return relId === 'junior' ? 'それで結局どうなったんですか？ 気になります！' : 'それでそのあとどうなったの？ 続き聞かせてよ。';
+      }
+
+      // 6. 一般的な会話・相槌への自然な反応
+      state.lastTopic = 'general';
+      if (relId === 'childhood') return isExcited ? 'あはは、それめっちゃいいじゃん！ そのまま話続けてよ。' : 'なるほどね。まあそういうこともあるよね。';
+      if (relId === 'junior') return isExcited ? 'すごいですね！ 聞いててすごく面白いです。' : 'なるほど、そういう考え方もあるんですね。';
+      if (relId === 'awkward') return isExcited ? 'なるほど、そういうことなんですね。少し分かってきました。' : 'ええ、そうですね。なるほどと思います。';
+      return isExcited ? 'おおっ、それいいな！ テンション上がってきたわ〜！' : 'なるほどね、たしかにそうかも。';
+    }
 
     // --- シーン初期化 ---
     const wrap = document.getElementById('canvas-wrap');
@@ -388,9 +419,9 @@
     renderer.shadowMap.enabled = true;
     wrap.appendChild(renderer.domElement);
 
-    const hemiLight = new THREE.HemisphereLight('#fff7e6', '#5a4630', 1.4);
+    const hemiLight = new THREE.HemisphereLight('#fff7e6', '#5a4630', 1.45);
     scene.add(hemiLight);
-    const dirLight = new THREE.DirectionalLight('#fff4d2', 1.75);
+    const dirLight = new THREE.DirectionalLight('#fff4d2', 1.8);
     dirLight.position.set(14, 26, 12);
     dirLight.castShadow = true;
     scene.add(dirLight);
@@ -400,7 +431,6 @@
     const trailTex = makeTrailTexture();
     const mossTex = makeMossStoneTexture();
 
-    // 山道床面
     const pathMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(PATH_HALF_W * 2, TRACK_LEN),
       new THREE.MeshStandardMaterial({ map: trailTex, roughness: 0.9, metalness: 0.03 })
@@ -410,7 +440,6 @@
     pathMesh.receiveShadow = true;
     scene.add(pathMesh);
 
-    // 山側斜面（-X側）
     const mountainWall = new THREE.Mesh(
       new THREE.BoxGeometry(12, 16, TRACK_LEN),
       new THREE.MeshStandardMaterial({ color: '#5c4c3b', roughness: 0.95 })
@@ -418,14 +447,12 @@
     mountainWall.position.set(-PATH_HALF_W - 6, 5.5, -TRACK_LEN / 2 + 8);
     scene.add(mountainWall);
 
-    // 崖・谷区間
     const cliffZones = [
       { start: 18, end: 44, hazard: 45, label: '苔むした石垣の崖区間' },
       { start: 64, end: 90, hazard: 65, label: '丸太沢・急斜面区間' },
       { start: 102, end: 124, hazard: 80, label: '切り立った谷縁区間' }
     ];
 
-    // 谷底
     const valleyFloor = new THREE.Mesh(
       new THREE.PlaneGeometry(28, TRACK_LEN),
       new THREE.MeshStandardMaterial({ color: '#4d3925', roughness: 0.97 })
@@ -434,7 +461,6 @@
     valleyFloor.position.set(PATH_HALF_W + 14, -8.5, -TRACK_LEN / 2 + 8);
     scene.add(valleyFloor);
 
-    // 崖区間の石垣縁＆谷側斜面
     cliffZones.forEach((z) => {
       const len = z.end - z.start;
       const zCenter = 4 - (z.start + z.end) / 2;
@@ -454,7 +480,6 @@
       scene.add(dropMesh);
     });
 
-    // 丸太沢の丸太群（写真のような丸太の並びを再現）
     const logMat = new THREE.MeshStandardMaterial({ color: '#7a6855', roughness: 0.92 });
     for (let k = 0; k < 7; k++) {
       const logMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.2, 8), logMat);
@@ -464,7 +489,6 @@
       scene.add(logMesh);
     }
 
-    // 木々＆赤い目印
     const trunkGeo = new THREE.CylinderGeometry(0.14, 0.22, 5.8, 7);
     const trunkMat = new THREE.MeshStandardMaterial({ color: '#69523c', roughness: 0.94 });
     const redMarkMat = new THREE.MeshStandardMaterial({ color: '#d93829', roughness: 0.65 });
@@ -498,55 +522,111 @@
       scene.add(tree);
     }
 
-    // 人物メッシュ作成（BotとPlayerの両方に使えるように少し色違いも作れるようにする）
-    function createWalkerMesh({ jacketColor = '#d87a4a', packColor = '#2b4c7e', pantsColor = '#272c33' }) {
-      const group = new THREE.Group();
-      const jacketMat = new THREE.MeshStandardMaterial({ color: jacketColor, roughness: 0.75 });
+    // --- より人間らしい関節付き3D人物メッシュ ---
+    function createHumanMesh({ jacketColor = '#d87a4a', packColor = '#2b4c7e', pantsColor = '#272c33', shoeColor = '#4a3525' }) {
+      const root = new THREE.Group();
+      const bodyPivot = new THREE.Group();
+      bodyPivot.position.y = 0.92;
+      root.add(bodyPivot);
+
+      const jacketMat = new THREE.MeshStandardMaterial({ color: jacketColor, roughness: 0.72 });
       const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.85 });
-      const skinMat = new THREE.MeshStandardMaterial({ color: '#e8c19e', roughness: 0.65 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: '#ecc4a1', roughness: 0.62 });
       const packMat = new THREE.MeshStandardMaterial({ color: packColor, roughness: 0.8 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: shoeColor, roughness: 0.9 });
 
-      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.55, 6, 10), jacketMat);
-      torso.position.y = 1.15;
-      torso.castShadow = true;
-      group.add(torso);
+      // 胴体（少し立体的な上着シルエット）
+      const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, 0.54, 12), jacketMat);
+      chest.position.y = 0.28;
+      chest.scale.set(1.15, 1, 0.78);
+      chest.castShadow = true;
+      bodyPivot.add(chest);
 
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.52, 0.22), packMat);
-      pack.position.set(0, 1.22, -0.22);
+      // ザック
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.46, 0.2), packMat);
+      pack.position.set(0, 0.32, -0.2);
       pack.castShadow = true;
-      group.add(pack);
+      bodyPivot.add(pack);
 
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), skinMat);
-      head.position.y = 1.72;
+      // 首＆頭＆ニット帽
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.1, 10), skinMat);
+      neck.position.y = 0.58;
+      bodyPivot.add(neck);
+
+      const headPivot = new THREE.Group();
+      headPivot.position.y = 0.66;
+      bodyPivot.add(headPivot);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 16, 14), skinMat);
+      head.position.y = 0.12;
+      head.scale.set(0.92, 1.06, 0.96);
       head.castShadow = true;
-      group.add(head);
+      headPivot.add(head);
 
-      const beanie = new THREE.Mesh(new THREE.SphereGeometry(0.20, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), jacketMat);
-      beanie.position.y = 1.75;
-      group.add(beanie);
+      const beanie = new THREE.Mesh(new THREE.SphereGeometry(0.165, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), jacketMat);
+      beanie.position.y = 0.15;
+      headPivot.add(beanie);
 
-      const legGeo = new THREE.CapsuleGeometry(0.09, 0.55, 4, 8);
-      const leftLeg = new THREE.Mesh(legGeo, pantsMat);
-      leftLeg.position.set(-0.12, 0.42, 0);
-      const rightLeg = new THREE.Mesh(legGeo, pantsMat);
-      rightLeg.position.set(0.12, 0.42, 0);
-      group.add(leftLeg, rightLeg);
+      // 左右の腕（肩ピボットから前後に振る）
+      function makeArm(sideSign) {
+        const armPivot = new THREE.Group();
+        armPivot.position.set(sideSign * 0.25, 0.48, 0);
+        const upperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.24, 4, 8), jacketMat);
+        upperArm.position.y = -0.15;
+        upperArm.castShadow = true;
+        armPivot.add(upperArm);
 
-      return { group, leftLeg, rightLeg };
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), skinMat);
+        hand.position.y = -0.32;
+        armPivot.add(hand);
+
+        bodyPivot.add(armPivot);
+        return armPivot;
+      }
+
+      const leftArm = makeArm(-1);
+      const rightArm = makeArm(1);
+
+      // 左右の脚（股関節ピボットから前後に振る）
+      function makeLeg(sideSign) {
+        const legPivot = new THREE.Group();
+        legPivot.position.set(sideSign * 0.11, 0.92, 0);
+
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.34, 4, 8), pantsMat);
+        thigh.position.y = -0.22;
+        thigh.castShadow = true;
+        legPivot.add(thigh);
+
+        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.34, 4, 8), pantsMat);
+        shin.position.y = -0.56;
+        shin.castShadow = true;
+        legPivot.add(shin);
+
+        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.24), shoeMat);
+        shoe.position.set(0, -0.86, 0.04);
+        shoe.castShadow = true;
+        legPivot.add(shoe);
+
+        root.add(legPivot);
+        return legPivot;
+      }
+
+      const leftLeg = makeLeg(-1);
+      const rightLeg = makeLeg(1);
+
+      return { root, bodyPivot, headPivot, leftArm, rightArm, leftLeg, rightLeg };
     }
 
-    const bot = createWalkerMesh({ jacketColor: '#d87a4a', packColor: '#2b4c7e', pantsColor: '#272c33' });
-    scene.add(bot.group);
+    const bot = createHumanMesh({ jacketColor: '#d87a4a', packColor: '#2b4c7e', pantsColor: '#272c33', shoeColor: '#523824' });
+    scene.add(bot.root);
 
-    // 自分（プレイヤー）の3Dボディも配置（TPSや見下ろし時にしっかり映る）
-    const playerBody = createWalkerMesh({ jacketColor: '#4a7c68', packColor: '#5c4b3b', pantsColor: '#363b42' });
-    scene.add(playerBody.group);
+    const playerBody = createHumanMesh({ jacketColor: '#4a7c68', packColor: '#5c4b3b', pantsColor: '#363b42', shoeColor: '#3e2d20' });
+    scene.add(playerBody.root);
 
-    // --- 状態管理 ---
     let state = {};
-    let cameraMode = 'FPV'; // 'FPV' or 'TPS'
-    let lookYaw = 0;      // FPVでの左右見回し角（ラジアン）
-    let lookPitch = -0.05;  // FPVでの上下見回し角
+    let cameraMode = 'FPV';
+    let lookYaw = 0;
+    let lookPitch = -0.05;
     let ttsEnabled = true;
     let gameOver = false;
     let replayTimer = null;
@@ -578,7 +658,7 @@
       state = {
         relation: rel,
         progress: 0,
-        playerX: -1.7,
+        playerX: -1.55,
         botX: 0.75,
         botY: 0,
         botTilt: 0,
@@ -588,13 +668,14 @@
         alertness: rel.alertBase,
         hazard: 15,
         turnCount: 0,
+        lastTopic: 'general',
         history: [],
         lastOutcomeReason: null
       };
       gameOver = false;
 
       document.getElementById('log-mini').innerHTML = '';
-      appendLog(`【出発】${atm.name}。2人で歩きながら会話してみよう。`);
+      appendLog(`【出発】${atm.name}。2列で並んで歩きながら会話してみよう。`);
       const opener = rel.openers[Math.floor(Math.random() * rel.openers.length)];
       sayBot(opener);
       recordSnapshot('出発');
@@ -657,13 +738,13 @@
         state.botX = Math.max(-0.5, state.botX - 0.45);
         state.alertness = Math.min(100, state.alertness + 8);
         const msg = state.relation.closeLines[Math.floor(Math.random() * state.relation.closeLines.length)];
-        appendLog('【反応】距離を詰められて相手が少し山側へ戻った。');
+        appendLog('【反応】横から寄られて相手が少し山側へ戻った。');
         sayBot(msg);
         recordSnapshot('距離を指摘された');
       } else {
         state.botX = Math.min(PATH_HALF_W + 0.45, state.botX + moved * 0.78);
         state.alertness = Math.min(100, state.alertness + (state.excitement > 65 ? 2 : 6));
-        appendLog(`【接近】崖側へじわっと寄った（崖際度: ${getEdgePercent()}%）。`);
+        appendLog(`【接近】崖側へ寄った（崖際度: ${getEdgePercent()}%）。`);
         recordSnapshot('崖側へ接近');
         checkFallCondition();
       }
@@ -684,7 +765,7 @@
       const alertDelta = state.excitement >= 60 ? -8 : 4;
       state.alertness = Math.max(5, Math.min(100, state.alertness + alertDelta));
 
-      state.progress = Math.min(TRACK_LEN - 8, state.progress + 3.5);
+      state.progress = Math.min(TRACK_LEN - 8, state.progress + 3.2);
       const zone = getCurrentZone(state.progress);
       state.hazard = zone ? zone.hazard : 15;
 
@@ -698,8 +779,8 @@
         sayBot(state.relation.closeLines[0]);
         recordSnapshot('会話中に距離を指摘');
       } else {
-        const pool = state.excitement >= 65 ? state.relation.excitedReplies : state.relation.calmReplies;
-        sayBot(pool[state.turnCount % pool.length]);
+        const reply = generateContextualReply(clean, state);
+        sayBot(reply);
         recordSnapshot('会話進行');
       }
 
@@ -764,7 +845,7 @@
         boxEl.innerHTML = `
           <strong>【なぜ落ちたか？ 要素考察】</strong><br>
           ・<strong>場所と足場:</strong> 「${r.zoneName}」で崖際度 <strong>${r.edgePct}%</strong> まで追い込みました。<br>
-          ・<strong>相手との距離:</strong> <strong>${r.dist}m</strong> まで接近していました。<br>
+          ・<strong>相手との横距離:</strong> <strong>${r.dist}m</strong> まで接近していました。<br>
           ・<strong>盛り上がり vs 警戒心:</strong> 盛り上がり <strong>${r.excitement}</strong> ／ 警戒心 <strong>${r.alertness}</strong>。<br>
           ・<strong>推定落下リスク:</strong> 約 <strong>${r.fallChancePct}%</strong> の状況でバランスを崩しました。<br>
           ・<strong>相手の特徴:</strong> ${r.tip}
@@ -841,7 +922,6 @@
       document.getElementById('hazard-bar').style.width = `${state.hazard}%`;
     }
 
-    // スワイプ／ドラッグでFPV周囲見渡し
     let isDragging = false;
     let lastPointerX = 0;
     let lastPointerY = 0;
@@ -859,7 +939,6 @@
       lastPointerX = e.clientX;
       lastPointerY = e.clientY;
 
-      // 右へスワイプすると右（崖・Bot側）を向くように調整
       lookYaw = Math.max(-1.45, Math.min(1.45, lookYaw + dx * 0.0085));
       lookPitch = Math.max(-0.65, Math.min(0.55, lookPitch - dy * 0.006));
       updateLookHint();
@@ -874,8 +953,8 @@
 
     document.getElementById('btn-look-bot').addEventListener('click', () => {
       if (cameraMode !== 'FPV') setCameraMode('FPV');
-      lookYaw = 0.85;
-      lookPitch = -0.08;
+      lookYaw = 0.9;
+      lookPitch = -0.06;
       updateLookHint();
     });
 
@@ -955,6 +1034,31 @@
       document.getElementById('btn-replay-fps').classList.remove('active');
     });
 
+    function animateWalker(human, phase, isFalling, lookSideAngle = 0) {
+      if (isFalling) {
+        human.leftLeg.rotation.x = -0.35;
+        human.rightLeg.rotation.x = 0.45;
+        human.leftArm.rotation.x = -0.9;
+        human.rightArm.rotation.x = -0.7;
+        human.bodyPivot.rotation.z = 0.25;
+        return;
+      }
+
+      const swing = Math.sin(phase) * 0.55;
+      human.leftLeg.rotation.x = swing;
+      human.rightLeg.rotation.x = -swing;
+
+      // 腕は脚と反対に振る
+      human.leftArm.rotation.x = -swing * 0.72;
+      human.rightArm.rotation.x = swing * 0.72;
+
+      // 歩幅に合わせた自然な上下動と横揺れ
+      human.bodyPivot.position.y = 0.92 + Math.abs(Math.cos(phase)) * 0.045;
+      human.bodyPivot.rotation.z = Math.sin(phase) * 0.035;
+      human.headPivot.rotation.y = lookSideAngle;
+      human.headPivot.rotation.x = Math.sin(phase * 2) * 0.03;
+    }
+
     const clock = new THREE.Clock();
     let hudSyncTimer = 0;
 
@@ -963,7 +1067,6 @@
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
 
-      // 2人で常時ゆっくり前進し続ける（落下中・終了中・リプレイ中は除く）
       if (!gameOver && !state.falling && !replayTimer) {
         state.progress = Math.min(TRACK_LEN - 8, state.progress + 1.35 * dt);
         const zone = getCurrentZone(state.progress);
@@ -992,26 +1095,22 @@
         }
       }
 
-      // Botの3D位置＆歩行アニメ
-      bot.group.position.set(state.botX, state.botY, worldZ - 0.5);
-      bot.group.rotation.z = -state.botTilt;
-      const walkSwing = state.falling ? 0 : Math.sin(elapsed * 6.5) * 0.45;
-      bot.leftLeg.rotation.x = walkSwing;
-      bot.rightLeg.rotation.x = -walkSwing;
-      bot.group.position.y += state.falling ? 0 : Math.abs(Math.cos(elapsed * 6.5)) * 0.05;
+      // 2列で横並びになるように同じZライン（worldZ）で並走させる
+      const walkPhase = elapsed * 6.4;
+      const sideGlance = state.falling ? 0 : -0.22 + Math.sin(elapsed * 1.4) * 0.12;
 
-      // 自分（プレイヤー）の3Dボディも歩行同期
-      playerBody.group.position.set(state.playerX, 0, worldZ + 0.55);
-      playerBody.leftLeg.rotation.x = -walkSwing;
-      playerBody.rightLeg.rotation.x = walkSwing;
-      playerBody.group.position.y += Math.abs(Math.cos(elapsed * 6.5)) * 0.05;
-      playerBody.group.visible = cameraMode !== 'FPV' || Boolean(replayTimer);
+      bot.root.position.set(state.botX, state.botY, worldZ);
+      bot.root.rotation.z = -state.botTilt;
+      animateWalker(bot, walkPhase, state.falling, sideGlance);
 
-      // カメラ追従（FPVはスワイプ見渡し対応、TPSは2人全体を見渡す）
+      playerBody.root.position.set(state.playerX, 0, worldZ);
+      animateWalker(playerBody, walkPhase + 0.15, false, 0.18);
+      playerBody.root.visible = cameraMode !== 'FPV' || Boolean(replayTimer);
+
       const activeMode = replayTimer ? replayCameraMode : cameraMode;
       if (activeMode === 'FPV') {
-        const bobY = 1.65 + Math.abs(Math.sin(elapsed * 6.5)) * 0.05;
-        const eyePos = new THREE.Vector3(state.playerX, bobY, worldZ + 0.65);
+        const bobY = 1.66 + Math.abs(Math.cos(walkPhase)) * 0.045;
+        const eyePos = new THREE.Vector3(state.playerX, bobY, worldZ + 0.18);
         camera.position.lerp(eyePos, 0.22);
 
         const dirX = Math.sin(lookYaw) * Math.cos(lookPitch);
@@ -1023,8 +1122,9 @@
           camera.position.z + dirZ * 5
         );
       } else {
-        camera.position.lerp(new THREE.Vector3(-0.3, 4.4, worldZ + 6.5), 0.14);
-        camera.lookAt(0.2, 0.8 + state.botY * 0.35, worldZ - 1.2);
+        // 2列で横並びの2人を斜め後ろから見渡すTPS
+        camera.position.lerp(new THREE.Vector3(-0.35, 3.6, worldZ + 5.6), 0.14);
+        camera.lookAt(0.15, 0.95 + state.botY * 0.35, worldZ - 0.8);
       }
 
       renderer.render(scene, camera);
